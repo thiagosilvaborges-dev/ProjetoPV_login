@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Análise de PV</title>
+    <!-- Incluindo bibliotecas para exportação PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="./css/styles.css">
+    <script src="./js/script.js" defer></script>
+</head>
+<body>
+ 
+
+<!-- HOME VIEW: SELEÇÃO DE EMPREENDIMENTO -->
+<div class="container" id="home-view">
+    <div class="logo-container">
+        <img id="home-logo" src="https://placehold.co/150x45/E0E0E0/333333?text=Logo+Carregando" alt="Logo da Empresa">
+    </div>
+    <h1>Selecione o Empreendimento</h1>
+    
+    <div id="empreendimentos-list-wrapper">
+        <div id="verticais-section">
+            <h2 class="section-home-header">Verticais</h2>
+            <div id="empreendimentos-verticais" class="empreendimentos-list-inner">
+                <p class="loading-home" id="loading-verticais">Carregando empreendimentos...</p>
+            </div>
+        </div>
+        
+        <div id="horizontais-section" style="margin-top: 30px;">
+            <h2 class="section-home-header">Horizontais</h2>
+            <div id="empreendimentos-horizontais" class="empreendimentos-list-inner">
+                <p class="loading-home" id="loading-horizontais">Carregando empreendimentos...</p>
+            </div>
+        </div>
+        
+        <div id="empreendimentos-list" style="display: none;"></div>
+    </div>
+</div>
+
+<!-- APP VIEW: CONTEÚDO DA ANÁLISE DE PV -->
+<div class="container" id="app-view" style="display: none;">
+    
+    <!-- Wrapper para a Página 1 do PDF -->
+    <div id="pdf-page-1">
+        <div class="header-container">
+            <div class="logo-container">
+                <img id="app-logo" src="https://placehold.co/150x45/E0E0E0/333333?text=Logo+Carregando" alt="Logo da Empresa">
+            </div>
+            <p id="dataHoje"></p>
+            <h1>Proposta de Venda</h1>
+            <button id="returnHomeBtn" title="Voltar para a seleção de empreendimentos">
+                Mudar Empreendimento
+            </button>
+        </div>
+
+        <!-- 1. DADOS UNIDADES -->
+        <h3 class="section-header">1. DADOS UNIDADES</h3>
+        
+        <div id="dados-cliente-info">
+            <div class="campo">
+                <label for="clienteInput">NOME DO CLIENTE</label>
+                <input type="text" id="clienteInput" placeholder="Nome Completo">
+            </div>
+            <div class="campo">
+                <label for="corretorInput">CORRETOR</label>
+                <input type="text" id="corretorInput" placeholder="Nome do Corretor">
+            </div>
+            <div class="campo">
+                <label for="gerenteInput">GERENTE</label>
+                <input type="text" id="gerenteInput" placeholder="Nome do Gerente">
+            </div>
+            <div class="campo">
+                <label for="imobiliariaInput">IMOBILIÁRIA</label>
+                <input type="text" id="imobiliariaInput" placeholder="Nome da Imobiliária">
+            </div>
+        </div>
+
+        <div id="dados-unidade">
+            <div class="campo">
+                <label for="empreendimentoDisplay">EMPREENDIMENTO</label>
+                <p id="empreendimentoDisplay" style="font-weight: 700; color: var(--header-blue);"></p>
+            </div>
+            <div class="campo">
+                <label for="unidadeSelect">UNIDADE</label>
+                <select id="unidadeSelect" disabled>
+                    <option value="">Selecione a Unidade</option>
+                </select>
+            </div>
+            <div class="campo" data-horizontal-hide>
+                <label for="vagaGaragemInput">VAGA DE GARAGEM</label>
+                <input type="text" id="vagaGaragemInput" readonly>
+            </div>
+            <div class="campo" data-horizontal-hide>
+                <label for="escaninhoInput">ESCANINHO</label>
+                <input type="text" id="escaninhoInput" readonly>
+            </div>
+            <div class="campo" data-horizontal-hide>
+                <label for="areaEscInput">ÁREA ESC. (m²)</label>
+                <input type="text" id="areaEscInput" readonly>
+            </div>
+            <div class="campo">
+                <label for="areaUnidade">ÁREA TOTAL (m²)</label>
+                <input type="text" id="areaUnidade" readonly>
+            </div>
+            <div class="campo">
+                <label for="valorTabela">VALOR DE TABELA (R$)</label>
+                <p id="valorTabela">R$ 0,00</p>
+            </div>
+            <div class="campo" data-horizontal-hide>
+                <label>MÊS DE ENTREGA</label>
+                <p id="mesEntregaDisplay">-</p>
+            </div>
+            <div class="campo" data-horizontal-hide>
+                <label>MESES ATÉ ENTREGA</label>
+                <p id="mesesAteEntregaDisplay">-</p> 
+            </div>
+        </div>
+        <div style="margin-top:10px;">
+            <button id="exportarUnidadesCSVBtn" style="background-color: #0a3662; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-weight: bold;">
+                Exportar Unidades Disponíveis
+            </button>
+        </div>
+
+        <!-- 2. DADOS TABELA -->
+        <h3 class="section-header">2. CONDIÇÃO PADRÃO</h3>
+        
+        <div id="condicao-padrao-selector-container" style="display: none;">
+            <div class="campo">
+                <label for="condicaoPadraoSelect">CONDIÇÃO PADRÃO</label>
+                <select id="condicaoPadraoSelect">
+                </select>
+            </div>
+        </div>
+
+        <div class="info-box">
+            <p>
+                *Não é possível retirar séries de pagamentos desta tabela. Para simular sua proposta e fazer alterações, utilize a Seção 3. SIMULAÇÃO.
+            </p>
+        </div>
+        <table class="series-table" id="dados-tabela-container">
+            <thead>
+                <tr id="dados-tabela-header">
+                    <th style="width: 15%;">Série</th>
+                    <th id="dados-tabela-header-item_parcela">Nº Parcelas</th>
+                    <th>Periodicidade</th>
+                    <th>Data de Início</th>
+                    <th>Data Fim</th>
+                    <th>Valor da Parcela (R$)</th>
+                    <th>Valor Total da Série</th>
+                    <th style="width: 7%;">%</th>
+                </tr>
+            </thead>
+            <tbody id="dados-tabela">
+            </tbody>
+        </table>
+        
+        <!-- 3. DADOS PROPOSTA -->
+        <h3 class="section-header">3. SIMULAÇÃO (Editável)</h3>
+        
+        <div id="vgv-controls" style="display: none;">
+            <div class="campo">
+                <label for="m2-desejado-input">M² DESEJADO (R$/m²)</label>
+                <input type="text" id="m2-desejado-input" class="proposta-input">
+            </div>
+            <div class="campo">
+                <label>ÁREA TOTAL (m²)</label>
+                <p id="area-total-vgv-display">-</p>
+            </div>
+            <div class="campo">
+                <label>VGV DESEJADO (R$)</label>
+                <p id="vgv-desejado-display" class="valor-total-destaque">R$ 0,00</p>
+            </div>
+        </div>
+
+        <div class="info-box">
+            <h4>Regras de Simulação:</h4>
+            <ul>
+                <li>Adicione no máximo **12 séries de pagamentos** na sua proposta (incluindo as séries padrão).</li>
+                <li>Caso uma determinada série não atenda o fluxo desejado, você pode **zerá-la** (reduzindo o nº de parcelas, seu valor ou excluindo).</li>
+                <li>Para criar uma série que atenda o fluxo desejado, clique em **"Adicionar Série Adicional"**.</li>
+                <li id="price-alert" style="color: var(--header-blue); display: none;">
+                    <strong>ALERTA PRICE (Horizontal):</strong> O **% Nominal (Editável)** das séries padrão é editável. Ao alterá-lo, o Valor da Parcela é recalculado automaticamente com juros de ${document.getElementById('taxa-vpl-input')?.value || '0,69%'} (exceto Ato) pela Tabela PRICE, baseado no **VGV Desejado**.
+                </li>
+            </ul>
+        </div>
+
+        <div id="proposta-summary">
+            <!-- Campo ocultado dinamicamente para Horizontais -->
+            <div class="campo" id="valor-proposta-campo">
+                <label>VALOR DA PROPOSTA (R$)</label>
+                <p id="valorProposta">R$ 0,00</p>
+            </div>
+            <div class="campo">
+                <label for="diaPagamentoSelect">Dia de Pagamento</label>
+                <select id="diaPagamentoSelect">
+                    <option value="5">5</option>
+                    <option value="10">10</option>
+                    <option value="15">15</option>
+                    <option value="20">20</option>
+                </select>
+            </div>
+            <div class="campo">
+                <label>Data de Referência (1ª Parcela)</label>
+                <p id="primeiraParcelaData"></p>
+            </div>
+        </div>
+        <table class="series-table" id="dados-proposta-container">
+            <thead>
+                <tr id="dados-proposta-header">
+                    <th style="width: 15%;">Série</th>
+                    <th>Nº Parcelas</th>
+                    <th>% desejado</th>
+                    <th>Periodicidade</th>
+                    <th>Data de Início</th>
+                    <th>Data Fim</th>
+                    <th>Valor da Parcela (R$)</th>
+                    <th style="width: 7%;">%</th>
+                    <th class="remove-col">Remover</th>
+                </tr>
+            </thead>
+            <tbody id="dados-proposta">
+            </tbody>
+        </table>
+
+        <!-- Alerta para soma de percentuais (99,5% a 100,5%) -->
+        <div id="alerta-soma-nominal" class="alerta-soma-percentual">
+            A soma dos percentuais está diferente de 100%. Por favor, ajuste os valores.
+        </div>
+
+        <div class="button-container">
+            <button id="add-serie-btn">+ Adicionar Série Adicional</button>
+            <button id="valorAVistaBtn">Valor à Vista</button>
+            <button id="resetPropostaBtn">Voltar ao Padrão</button>
+            <button id="aplicarDescontoBtn">Aplicar Desconto</button>
+            <!-- Grupo Salvar e Carregar juntos no final -->
+            <button id="exportarPropostaBtn">Salvar Proposta</button>
+            <button id="importarPropostaTriggerBtn">Carregar Proposta</button>
+            <input type="file" id="importarPropostaInput" accept=".json" style="display: none;">
+        </div>
+    </div>
+
+    <!-- Wrapper para a Página 2 do PDF -->
+    <div id="pdf-page-2">
+        <h3 class="section-header">4. COMPARATIVOS</h3>
+        
+        <!-- Taxa Comparativa Oculta -->
+        <div id="taxa-vpl-container">
+            <label for="taxa-vpl-input">Taxa Comparativa:</label>
+            <input type="text" id="taxa-vpl-input" value="0,80%" class="proposta-input">
+        </div>
+        
+        <div id="validadores-section">
+            <div class="validator-box" id="val-comparativo-box">
+                <h4>Comparativo de Valores</h4>
+                <table class="comparison-table">
+                    <thead><tr><th>Descrição</th><th>Valor</th></tr></thead>
+                    <tbody>
+                        <tr><td>Valor de Tabela</td><td id="val-tabela">R$ 0,00</td></tr>
+                        <tr><td>Valor da Proposta</td><td id="val-proposta">R$ 0,00</td></tr>
+                        <tr><td>Diferença (R$)</td><td id="val-diff-abs">R$ 0,00</td></tr>
+                        <tr><td>Diferença (%)</td><td id="val-diff-perc">0,00%</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="validator-box" id="vpl-comparativo-box">
+                <h4>Comparativo de Valor Presente</h4>
+                <table class="comparison-table">
+                    <thead><tr><th>Descrição</th><th>Valor</th></tr></thead>
+                    <tbody>
+                        <tr><td>VPL Tabela</td><td id="vpl-tabela">R$ 0,00</td></tr>
+                        <tr><td>VPL Proposta</td><td id="vpl-proposta">R$ 0,00</td></tr>
+                        <tr><td>Diferença (R$)</td><td id="vpl-diff-abs">R$ 0,00</td></tr>
+                        <tr><td>Diferença (%)</td><td id="vpl-diff-perc">0,00%</td></tr>
+                    </tbody>
+                </table>
+            </div>
+             <div class="validator-box" id="m2-comparativo-box">
+                <h4>Comparativo Preço m²</h4>
+                <table class="comparison-table" id="m2-comparison-table">
+                    <thead>
+                        <tr>
+                            <th>Descrição</th>
+                            <th>Valor Nominal</th>
+                            <th>Valor Presente</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Tabela (R$/m²)</td>
+                            <td id="m2-nominal-tabela">R$ 0,00</td>
+                            <td id="m2-presente-tabela">R$ 0,00</td>
+                        </tr>
+                        <tr>
+                            <td>Proposta (R$/m²)</td>
+                            <td id="m2-nominal-proposta">R$ 0,00</td>
+                            <td id="m2-presente-proposta">R$ 0,00</td>
+                        </tr>
+                        <tr>
+                            <td>Diferença (R$/m²)</td>
+                            <td id="m2-diff-abs-nominal" class="diff-pos">R$ 0,00</td>
+                            <td id="m2-diff-abs-presente" class="diff-pos">R$ 0,00</td>
+                        </tr>
+                        <tr>
+                            <td>Diferença (%)</td>
+                            <td id="m2-diff-perc-nominal" class="diff-pos">0,00%</td>
+                            <td id="m2-diff-perc-presente" class="diff-pos">0,00%</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="validator-box" id="pre-chaves-box">
+                <h4>Comparativo Captação Pré-chaves</h4>
+                <table class="comparison-table">
+                    <thead>
+                        <tr>
+                            <th>Descrição</th>
+                            <th class="cap-col-valor">Valor</th>
+                            <th class="cap-col-perc">%</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Tabela</td><td id="prechaves-tabela">R$ 0,00</td><td id="prechaves-tabela-perc">0,00%</td></tr>
+                        <tr><td>Proposta</td><td id="prechaves-proposta">R$ 0,00</td><td id="prechaves-proposta-perc">0,00%</td></tr>
+                        <tr><td>Diferença (R$)</td><td id="prechaves-diff-abs" colspan="2">R$ 0,00</td></tr>
+                        <tr><td>Diferença (%)</td><td id="prechaves-diff-perc" colspan="2">0,00%</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="validator-box" id="pos-chaves-box">
+                <h4>Comparativo Captação Pós-chaves</h4>
+                <table class="comparison-table">
+                    <thead>
+                        <tr>
+                            <th>Descrição</th>
+                            <th class="cap-col-valor">Valor</th>
+                            <th class="cap-col-perc">%</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Tabela</td><td id="poschaves-tabela">R$ 0,00</td><td id="poschaves-tabela-perc">0,00%</td></tr>
+                        <tr><td>Proposta</td><td id="poschaves-proposta">R$ 0,00</td><td id="poschaves-proposta-perc">0,00%</td></tr>
+                        <tr><td>Diferença (R$)</td><td id="poschaves-diff-abs" colspan="2">R$ 0,00</td></tr>
+                        <tr><td>Diferença (%)</td><td id="poschaves-diff-perc" colspan="2">0,00%</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="validator-box" id="recebimento-anual-box" style="grid-column: 1 / -1;">
+                <h4>Recebimento Anual</h4>
+                <table class="comparison-table" id="recebimento-anual-table">
+                    <thead>
+                        <tr>
+                            <th>Ano</th>
+                            <th>Tabela</th>
+                            <th>Proposta</th>
+                            <th>Diferença</th>
+                            <th>%</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>1º Ano</td>
+                            <td id="ano1-tabela">R$ 0,00</td>
+                            <td id="ano1-proposta">R$ 0,00</td>
+                            <td id="ano1-diff-abs"></td>
+                            <td id="ano1-diff-perc"></td>
+                        </tr>
+                        <tr>
+                            <td>2º Ano</td>
+                            <td id="ano2-tabela">R$ 0,00</td>
+                            <td id="ano2-proposta">R$ 0,00</td>
+                            <td id="ano2-diff-abs"></td>
+                            <td id="ano2-diff-perc"></td>
+                        </tr>
+                        <tr>
+                            <td>3º Ano</td>
+                            <td id="ano3-tabela">R$ 0,00</td>
+                            <td id="ano3-proposta">R$ 0,00</td>
+                            <td id="ano3-diff-abs"></td>
+                            <td id="ano3-diff-perc"></td>
+                        </tr>
+                        <tr>
+                            <td>4º Ano</td>
+                            <td id="ano4-tabela">R$ 0,00</td>
+                            <td id="ano4-proposta">R$ 0,00</td>
+                            <td id="ano4-diff-abs"></td>
+                            <td id="ano4-diff-perc"></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="validator-box" id="fluxo-grafico-box" style="grid-column: 1 / -1; margin-top: 15px;">
+                <h4>Comparativo de Fluxo de Caixa Acumulado</h4>
+                <div style="height: 300px;">
+                    <canvas id="cumulativeFlowChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <h3 class="section-header">5. EXPORTAÇÃO</h3>
+        <div class="validator-box" id="fluxo-preview-box">
+            <h4>Pré-visualização do Fluxo de Pagamentos</h4>
+            <div class="table-scroll-container">
+                <table class="comparison-table" id="fluxo-preview-table">
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Fluxo Tabela (R$)</th>
+                            <th>Fluxo Proposta (R$)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="button-container">
+            <button id="exportarFluxosBtn">Exportar Fluxos para CSV</button>
+            <button id="exportarPDFBtn">Exportar para PDF</button>
+        </div>
+    </div>
+
+</div>
+
+<div id="custom-alert" class="custom-alert" style="display: none;">
+    <p id="custom-alert-message"></p>
+    <button onclick="document.getElementById('custom-alert').style.display = 'none';">OK</button>
+</div>
+
+<div id="modal-desconto" class="modal-overlay">
+    <div class="modal-content">
+        <h3>Aplicar Desconto (Meta VPL)</h3>
+        <label for="input-desconto-perc">Desconto desejado (%):</label>
+        <input type="number" id="input-desconto-perc" placeholder="Ex: 2" step="0.01">
+        <p style="font-size: 0.8em; color: #666; margin-top: 3px;">
+            A diferença do PV da Proposta será X% menor que o PV da Tabela.
+        </p>
+        
+        <label for="select-desconto-serie">Aplicar na série:</label>
+        <select id="select-desconto-serie">
+        </select>
+        
+        <div class="modal-buttons">
+            <button id="btn-cancelar-desconto">Cancelar</button>
+            <button id="btn-confirmar-desconto">OK</button>
+        </div>
+    </div>
+</div>
+</body>
+</html>
